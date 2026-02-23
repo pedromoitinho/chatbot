@@ -5,7 +5,18 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc",
+    "pkg": "pkg ."
+  },
+  "bin": "dist/main.js",
+  "pkg": {
+    "assets": [
+      "public/**/*"
+    ],
+    "targets": [
+      "node18-win-x64"
+    ]
   },
   "keywords": [],
   "author": "",
@@ -23,5 +34,8 @@
     "sqlite3": "^5.1.7",
     "typescript": "^5.9.3",
     "whatsapp-web.js": "^1.34.6"
+  },
+  "devDependencies": {
+    "pkg": "^5.8.1"
   }
 }
