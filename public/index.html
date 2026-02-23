@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Painel da Clínica</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+            line-height: 1.5;
+        }
+
+        h1,
+        h3 {
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .container {
+            border: 1px solid #e5e5e5;
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+        }
+
+        input {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #cccccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        button {
+            background-color: #000000;
+            color: #ffffff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            font-family: inherit;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        button:hover {
+            background-color: #333333;
+        }
+
+        #agenda-view {
+            margin-top: 16px;
+            padding: 16px;
+            background-color: #f9f9f9;
+            border: 1px solid #e5e5e5;
+            border-radius: 4px;
+            min-height: 20px;
+        }
+
+        .btn-danger {
+            background-color: #d9534f;
+        }
+
+        .btn-danger:hover {
+            background-color: #c9302c;
+        }
+
+        .flex {
+            display: flex;
+            gap: 10px;
+        }
+
+        .flex>* {
+            flex: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Painel de Controle</h1>
+
+    <div class="container">
+        <h3>Horário de Funcionamento</h3>
+        <input type="number" id="abertura" placeholder="Abre às (ex: 8)">
+        <input type="number" id="fechamento" placeholder="Fecha às (ex: 18)">
+        <button onclick="salvarConfig()">Salvar Horário</button>
+    </div>
+
+    <div class="container">
+        <h3>Gerenciar Agenda</h3>
+        <div class="flex">
+            <input type="text" id="data-manual" placeholder="Data (DD/MM/AAAA)">
+            <input type="text" id="hora-manual" placeholder="Hora (HH:00)">
+        </div>
+        <div class="flex">
+            <button onclick="gerenciarAgenda('adicionar')">Ocupar Horário</button>
+            <button class="btn-danger" onclick="gerenciarAgenda('remover')">Liberar Horário</button>
+        </div>
+
+        <button onclick="carregarAgenda()" style="margin-top: 16px;">Atualizar Visualização</button>
+        <div id="agenda-view">Carregando...</div>
+    </div>
+
+    <script>
+        async function carregarConfig() {
+            const res = await fetch('/api/config');
+            const data = await res.json();
+            document.getElementById('abertura').value = data.abertura;
+            document.getElementById('fechamento').value = data.fechamento;
+        }
+
+        async function salvarConfig() {
+            const abertura = parseInt(document.getElementById('abertura').value);
+            const fechamento = parseInt(document.getElementById('fechamento').value);
+            await fetch('/api/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ abertura, fechamento })
+            });
+            alert('Configuração salva!');
+        }
+
+        async function gerenciarAgenda(acao) {
+            const data = document.getElementById('data-manual').value;
+            const hora = document.getElementById('hora-manual').value;
+            if (!data || !hora) return alert('Preencha data e hora.');
+
+            await fetch('/api/agenda', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ acao, data, hora })
+            });
+            document.getElementById('data-manual').value = '';
+            document.getElementById('hora-manual').value = '';
+            carregarAgenda();
+        }
+
+        async function carregarAgenda() {
+            const res = await fetch('/api/agenda');
+            const data = await res.json();
+            const view = document.getElementById('agenda-view');
+
+            if (Object.keys(data).length === 0) {
+                view.textContent = "Nenhum horário ocupado.";
+                return;
+            }
+
+            let html = "";
+            for (const dataAgendamento in data) {
+                html += `<strong>Data: ${dataAgendamento}</strong><br>`;
+                data[dataAgendamento].forEach(item => {
+                    let clienteStr = '';
+                    if (item.cliente) {
+                        clienteStr += ` - WhatsApp: <a href="https://wa.me/${item.cliente}" target="_blank">${item.cliente}</a>`;
+                    }
+                    if (item.nome_cliente) {
+                        clienteStr += ` | Nome: ${item.nome_cliente}`;
+                    }
+                    if (item.cpf_cliente) {
+                        clienteStr += ` | CPF: ${item.cpf_cliente}`;
+                    }
+                    html += `&bull; ${item.hora}${clienteStr}<br>`;
+                });
+                html += `<br>`;
+            }
+            view.innerHTML = html;
+        }
+
+        carregarConfig();
+        carregarAgenda();
+    </script>
+</body>
+
+</html>
